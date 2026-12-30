@@ -54,9 +54,17 @@ footer{text-align:center;color:#897c9e;font-size:.68rem;padding:12px}
 </section>
 </main>
 <footer>DEWATA SUGAR GLIDER • DSG AURA VISION • Visualisasi artistik, bukan pengukuran energi hewan.</footer>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const stage=document.getElementById('stage'), canvas=document.getElementById('three'), video=document.getElementById('camera');
 const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(stage.clientWidth,stage.clientHeight,false);renderer.outputColorSpace=THREE.SRGBColorSpace;
 const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(36,stage.clientWidth/stage.clientHeight,.1,100);camera.position.set(0,0,7);
@@ -79,7 +87,7 @@ function render(t){requestAnimationFrame(render);const s=t*.001;
  aura.children.forEach(o=>{if(o.material)o.material.opacity=(o.geometry.type==='SphereGeometry'?.07:.36)*auraPower});
  renderer.render(scene,camera);
 }requestAnimationFrame(render);
-async function start(){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false});video.srcObject=stream;await video.play();video.style.display='block';document.getElementById('placeholder').style.display='none';document.getElementById('start').disabled=true;document.getElementById('stop').disabled=false;document.getElementById('flip').disabled=false;document.getElementById('status').textContent='Kamera aktif. Geser model 3D untuk menempatkannya di dekat sugar glider asli.'}catch(e){document.getElementById('status').textContent='Kamera tidak bisa dibuka: '+e.message+'. Pastikan HTTPS dan izin kamera aktif.'}}
+async function start(){try{if(!window.isSecureContext){throw new Error('Halaman tidak berada di koneksi HTTPS aman. Buka alamat GitHub Pages yang diawali https://.')}if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){throw new Error('Browser tidak menyediakan akses kamera. Coba Chrome terbaru.')}stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false});video.srcObject=stream;await video.play();video.style.display='block';document.getElementById('placeholder').style.display='none';document.getElementById('start').disabled=true;document.getElementById('stop').disabled=false;document.getElementById('flip').disabled=false;document.getElementById('status').textContent='Kamera aktif. Geser model 3D untuk menempatkannya di dekat sugar glider asli.'}catch(e){document.getElementById('status').textContent='Kamera tidak bisa dibuka: '+e.message+'. Pastikan HTTPS dan izin kamera aktif. Detail: '+e.name+' — '+e.message}}
 function stop(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;video.style.display='none';document.getElementById('placeholder').style.display='grid';document.getElementById('start').disabled=false;document.getElementById('stop').disabled=true;document.getElementById('flip').disabled=true;document.getElementById('status').textContent='Kamera dimatikan.'}
 document.getElementById('start').onclick=start;document.getElementById('stop').onclick=stop;
 document.getElementById('flip').onclick=async()=>{facing=facing==='environment'?'user':'environment';stop();await start()};
@@ -91,5 +99,5 @@ document.getElementById('glow').oninput=e=>{auraPower=+e.target.value/100;docume
 canvas.addEventListener('pointerdown',e=>{dragging=true;canvas.setPointerCapture(e.pointerId);pointer.x=e.clientX;pointer.y=e.clientY});
 canvas.addEventListener('pointermove',e=>{if(!dragging)return;const r=stage.getBoundingClientRect();target.x=((e.clientX-r.left)/r.width-.5)*3.2;target.y=(.5-(e.clientY-r.top)/r.height)*2.6});
 canvas.addEventListener('pointerup',()=>dragging=false);canvas.addEventListener('pointercancel',()=>dragging=false);
-window.addEventListener('pagehide',()=>{if(stream)stream.getTracks().forEach(t=>t.stop())});
+window.addEventListener('error',e=>{const el=document.getElementById('status');if(el)el.textContent='Kesalahan aplikasi: '+(e.message||'JavaScript error')});window.addEventListener('unhandledrejection',e=>{const el=document.getElementById('status');if(el)el.textContent='Kesalahan pemuatan: '+(e.reason?.message||String(e.reason))});window.addEventListener('pagehide',()=>{if(stream)stream.getTracks().forEach(t=>t.stop())});
 </script></body></html>
