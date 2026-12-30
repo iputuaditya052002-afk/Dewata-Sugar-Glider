@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#100d20"><title>DSG Aura Vision – Moving Sugar Glider</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#100d20;color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+header{text-align:center;padding:15px 12px 10px}.brand{font-weight:900;letter-spacing:2px;color:#e8d8ff;font-size:1.3rem}.sub{font-size:.7rem;letter-spacing:1.4px;color:#ad9bc9}
+main{max-width:760px;margin:auto;padding:0 12px 24px}
+.stage{position:relative;width:100%;height:min(66vh,650px);min-height:390px;overflow:hidden;border-radius:22px;border:1px solid #403252;background:radial-gradient(ellipse,#302443,#090811 75%)}
+#camera{position:absolute;width:100%;height:100%;object-fit:cover;display:none;transform:scaleX(-1)}
+#three{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.placeholder{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:22px;color:#cbb9e8;pointer-events:none}
+.placeholder .animal{font-size:4rem;filter:drop-shadow(0 0 22px #a56cff)}
+.placeholder p{max-width:290px;font-size:.82rem;line-height:1.5}
+.panel{margin-top:12px;padding:14px;background:#1b1629;border:1px solid #382d4b;border-radius:18px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}button{border:0;border-radius:12px;padding:11px 13px;font:inherit;font-weight:750;cursor:pointer}
+.primary{background:#b58aff;color:#190d2b;flex:1}.secondary{background:#302641;color:#f4eaff}.secondary:disabled{opacity:.4}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:13px 0 6px;font-size:.86rem}.muted{font-size:.72rem;color:#a99abf}
+.colors{display:flex;gap:10px;margin-top:9px;flex-wrap:wrap}.swatch{width:32px;height:32px;padding:0;border-radius:50%;border:2px solid transparent}.swatch[aria-pressed=true]{outline:2px solid white;outline-offset:3px}
+input[type=range]{width:100%;accent-color:#b58aff}
+.status{font-size:.77rem;color:#cbb8e9;margin-top:10px;min-height:1.1em}.note{font-size:.7rem;color:#a99db9;line-height:1.5;margin:12px 2px 0}
+footer{text-align:center;color:#897c9e;font-size:.68rem;padding:12px}
+</style></head>
+<body>
+<header><div class="brand">DSG AURA VISION</div><div class="sub">MOVING 3D SUGAR GLIDER • CAMERA EXPERIENCE</div></header>
+<main>
+<section class="stage" id="stage">
+ <video id="camera" autoplay playsinline muted></video>
+ <canvas id="three"></canvas>
+ <div class="placeholder" id="placeholder"><div><div class="animal">🐿️</div><b>Sugar Glider 3D Bergerak</b><p>Aktifkan kamera. Model 3D akan muncul di atas tampilan kamera dengan gerakan melompat dan melayang.</p></div></div>
+</section>
+<section class="panel">
+ <div class="actions">
+  <button class="primary" id="start">Aktifkan Kamera</button><button class="secondary" id="stop" disabled>Matikan</button>
+  <button class="secondary" id="flip" disabled>Balik Kamera</button>
+ </div>
+ <div class="row"><b>Gerakan Sugar Glider</b><span class="muted" id="motionLabel">Melompat</span></div>
+ <div class="actions">
+  <button class="secondary" id="hop">Melompat</button><button class="secondary" id="glide">Melayang</button><button class="secondary" id="still">Diam</button>
+ </div>
+ <div class="row"><b>Warna aura</b><span class="muted" id="colorName">Violet</span></div>
+ <div class="colors">
+  <button class="swatch" style="background:#a56cff" data-color="#a56cff" data-name="Violet" aria-pressed="true"></button>
+  <button class="swatch" style="background:#46d9ff" data-color="#46d9ff" data-name="Biru" aria-pressed="false"></button>
+  <button class="swatch" style="background:#54e6a5" data-color="#54e6a5" data-name="Hijau" aria-pressed="false"></button>
+  <button class="swatch" style="background:#ffd15c" data-color="#ffd15c" data-name="Emas" aria-pressed="false"></button>
+  <button class="swatch" style="background:#ff78b7" data-color="#ff78b7" data-name="Pink" aria-pressed="false"></button>
+ </div>
+ <div class="row"><label for="size">Ukuran sugar glider</label><span class="muted" id="sizeVal">100%</span></div><input id="size" type="range" min="55" max="160" value="100">
+ <div class="row"><label for="glow">Intensitas aura</label><span class="muted" id="glowVal">65%</span></div><input id="glow" type="range" min="10" max="100" value="65">
+ <div class="status" id="status">Siap. Untuk kamera, buka melalui HTTPS dan izinkan akses kamera.</div>
+ <p class="note">Geser sugar glider dengan jari untuk mengubah posisinya. Ini adalah prototipe AR-style: model 3D bergerak di atas video kamera, tetapi belum memiliki pelacakan otomatis terhadap sugar glider asli atau penempatan ruang berbasis ARCore/ARKit.</p>
+</section>
+</main>
+<footer>DEWATA SUGAR GLIDER • DSG AURA VISION • Visualisasi artistik, bukan pengukuran energi hewan.</footer>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+const stage=document.getElementById('stage'), canvas=document.getElementById('three'), video=document.getElementById('camera');
+const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(stage.clientWidth,stage.clientHeight,false);renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(36,stage.clientWidth/stage.clientHeight,.1,100);camera.position.set(0,0,7);
+scene.add(new THREE.HemisphereLight(0xffffff,0x514064,2.2));const key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(3,5,6);scene.add(key);
+const gliderRoot=new THREE.Group();scene.add(gliderRoot);let model=null, mode='hop', auraColor=0xa56cff, auraPower=.65, scale=1, stream=null, facing='environment', dragging=false, pointer={x:0,y:0}, target={x:0,y:-.15};
+const aura=new THREE.Group();gliderRoot.add(aura);
+for(let i=0;i<4;i++){const geo=new THREE.TorusGeometry(1.18+i*.15,.012,8,100);const mat=new THREE.MeshBasicMaterial({color:auraColor,transparent:true,opacity:.55,blending:THREE.AdditiveBlending});const ring=new THREE.Mesh(geo,mat);ring.rotation.x=Math.PI/2.5+i*.28;ring.rotation.y=i*.6;aura.add(ring)}
+const glowMat=new THREE.MeshBasicMaterial({color:auraColor,transparent:true,opacity:.11,side:THREE.DoubleSide,blending:THREE.AdditiveBlending});
+const halo=new THREE.Mesh(new THREE.SphereGeometry(1.22,32,24),glowMat);halo.scale.set(1.25,1.45,.72);aura.add(halo);
+const loader=new GLTFLoader();loader.load('./sugar_glider_3d.glb',g=>{model=g.scene;const box=new THREE.Box3().setFromObject(model);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());model.position.sub(center);model.scale.setScalar(2.05/Math.max(size.x,size.y,size.z));gliderRoot.add(model);document.getElementById('status').textContent='Model 3D dimuat. Aktifkan kamera untuk pengalaman AR-style.'},e=>{document.getElementById('status').textContent='Model gagal dimuat. Pastikan file GLB berada satu folder dengan index.html.'});
+function setColor(hex){auraColor=parseInt(hex.replace('#','0x'));aura.traverse(o=>{if(o.material)o.material.color.set(hex)})}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(stage);
+function render(t){requestAnimationFrame(render);const s=t*.001;
+ if(mode==='hop'){gliderRoot.position.y=target.y+Math.abs(Math.sin(s*3.1))*.20;gliderRoot.rotation.z=Math.sin(s*3.1)*.045;gliderRoot.rotation.y=Math.sin(s*1.1)*.13}
+ else if(mode==='glide'){gliderRoot.position.y=target.y+Math.sin(s*1.7)*.12;gliderRoot.rotation.z=-.18+Math.sin(s*2)*.035;gliderRoot.rotation.y=Math.sin(s*.8)*.22}
+ else{gliderRoot.position.y=target.y+Math.sin(s*1.1)*.025;gliderRoot.rotation.z=0;gliderRoot.rotation.y=Math.sin(s*.35)*.035}
+ gliderRoot.position.x+=(target.x-gliderRoot.position.x)*.09;gliderRoot.scale.setScalar(scale);
+ aura.rotation.y=s*.28;aura.rotation.z=Math.sin(s*.8)*.08; aura.children.forEach((o,i)=>{if(o.isMesh&&o.geometry.type==='TorusGeometry')o.rotation.z+=.0015*(i+1)});
+ const pulse=1+Math.sin(s*2.4)*.035;halo.scale.set(1.25*pulse,1.45*pulse,.72);
+ aura.children.forEach(o=>{if(o.material)o.material.opacity=(o.geometry.type==='SphereGeometry'?.07:.36)*auraPower});
+ renderer.render(scene,camera);
+}requestAnimationFrame(render);
+async function start(){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false});video.srcObject=stream;await video.play();video.style.display='block';document.getElementById('placeholder').style.display='none';document.getElementById('start').disabled=true;document.getElementById('stop').disabled=false;document.getElementById('flip').disabled=false;document.getElementById('status').textContent='Kamera aktif. Geser model 3D untuk menempatkannya di dekat sugar glider asli.'}catch(e){document.getElementById('status').textContent='Kamera tidak bisa dibuka: '+e.message+'. Pastikan HTTPS dan izin kamera aktif.'}}
+function stop(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;video.style.display='none';document.getElementById('placeholder').style.display='grid';document.getElementById('start').disabled=false;document.getElementById('stop').disabled=true;document.getElementById('flip').disabled=true;document.getElementById('status').textContent='Kamera dimatikan.'}
+document.getElementById('start').onclick=start;document.getElementById('stop').onclick=stop;
+document.getElementById('flip').onclick=async()=>{facing=facing==='environment'?'user':'environment';stop();await start()};
+function setMode(m,label){mode=m;document.getElementById('motionLabel').textContent=label}
+document.getElementById('hop').onclick=()=>setMode('hop','Melompat');document.getElementById('glide').onclick=()=>setMode('glide','Melayang');document.getElementById('still').onclick=()=>setMode('still','Diam');
+document.querySelectorAll('.swatch').forEach(b=>b.onclick=()=>{setColor(b.dataset.color);document.getElementById('colorName').textContent=b.dataset.name;document.querySelectorAll('.swatch').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'))});
+document.getElementById('size').oninput=e=>{scale=+e.target.value/100;document.getElementById('sizeVal').textContent=e.target.value+'%'};
+document.getElementById('glow').oninput=e=>{auraPower=+e.target.value/100;document.getElementById('glowVal').textContent=e.target.value+'%'};
+canvas.addEventListener('pointerdown',e=>{dragging=true;canvas.setPointerCapture(e.pointerId);pointer.x=e.clientX;pointer.y=e.clientY});
+canvas.addEventListener('pointermove',e=>{if(!dragging)return;const r=stage.getBoundingClientRect();target.x=((e.clientX-r.left)/r.width-.5)*3.2;target.y=(.5-(e.clientY-r.top)/r.height)*2.6});
+canvas.addEventListener('pointerup',()=>dragging=false);canvas.addEventListener('pointercancel',()=>dragging=false);
+window.addEventListener('pagehide',()=>{if(stream)stream.getTracks().forEach(t=>t.stop())});
+</script></body></html>
